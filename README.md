@@ -19,7 +19,11 @@ Built as a personal web development project to explore real-time audio analysis,
 ## How to Run
 
 1. Clone or download this repository.
+<<<<<<< HEAD
 2. Open `index.html` in any modern desktop or mobile browser.
+=======
+2. Open `index.html` (or `delacruz-delacruz.html`) in any modern desktop or mobile browser.
+>>>>>>> 8af03d45ae648944bb54d1dd3bbfe241efa17fb5
    - *Optional:* Serve locally with `npx serve .` or VS Code Live Server if preferred.
 3. Click **Play demo track** or **Import your song** to start.
 
@@ -47,4 +51,8 @@ Built as a personal web development project to explore real-time audio analysis,
 
 ## Known Limitations & Future Improvements
 
+<<<<<<< HEAD
 Because levels are generated via spectral flux onset detection rather than a full tempo/beat tracker, songs with clear percussion map best, while ambient or heavily distorted tracks can produce sparser or denser note patterns. Planned improvements include hold notes, difficulty presets, local high scores, and an audio latency calibration screen.
+=======
+Because levels are generated via spectral flux onset detection rather than a full tempo/beat tracker, songs with clear percussion map best, while ambient or heavily distorted tracks can produce sparser or denser note patterns. Planned improvements include hold notes, difficulty presets, local high scores, and an audio latency calibration screen.
+>>>>>>> 8af03d45ae648944bb54d1dd3bbfe241efa17fb5
