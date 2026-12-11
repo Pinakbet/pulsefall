@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pulsefall – a rhythm game that listens to your music</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #14122b;
+  --panel: #1d1a3d;
+  --ink: #f1edff;
+  --mute: #a9a3d6;
+  --line: #38336b;
+  --accent: #ff5d73;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f3f0ff;
+    --panel: #fff;
+    --ink: #1a1638;
+    --mute: #5d5788;
+    --line: #d6d0f5;
+  }
+}
+
+:root[data-theme="light"] {
+  --bg: #f3f0ff;
+  --panel: #fff;
+  --ink: #1a1638;
+  --mute: #5d5788;
+  --line: #d6d0f5;
+}
+
+:root[data-theme="dark"] {
+  --bg: #14122b;
+  --panel: #1d1a3d;
+  --ink: #f1edff;
+  --mute: #a9a3d6;
+  --line: #38336b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.6 Figtree, system-ui, sans-serif;
+}
+
+header {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 20px 16px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h1 {
+  font: 600 22px Unbounded, Figtree, sans-serif;
+  margin: 0;
+}
+
+nav {
+  display: flex;
+  gap: 6px;
+}
+
+button, .btn {
+  font: 600 15px Figtree, sans-serif;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 16px;
+  cursor: pointer;
+}
+
+button:focus-visible, .btn:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button[aria-pressed=true] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a0a10;
+}
+
+main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.bar input[type=file] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+#status {
+  color: var(--mute);
+  font-size: 14px;
+  flex: 1 1 220px;
+}
+
+.stage {
+  position: relative;
+  width: min(100%, 440px);
+  margin: 0 auto;
+  aspect-ratio: 440/620;
+  background: #0d0b20;
+  border-radius: 14px;
+  overflow: hidden;
+  touch-action: none;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#ov {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 24px;
+  background: rgba(13, 11, 32, .82);
+  color: #f1edff;
+}
+
+#ov[hidden] {
+  display: none;
+}
+
+#ov b {
+  font: 600 26px Unbounded, sans-serif;
+}
+
+.doc {
+  max-width: 68ch;
+}
+
+.doc h2 {
+  font: 600 18px Unbounded, sans-serif;
+  margin: 32px 0 8px;
+}
+
+.doc h3 {
+  margin: 18px 0 4px;
+  font-size: 16px;
+}
+
+.doc table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 15px;
+}
+
+.doc td, .doc th {
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.tw {
+  overflow-x: auto;
+}
+
+.doc p, .doc li {
+  color: var(--ink);
+}
+
+.doc .m {
+  color: var(--mute);
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+}
+
+.row span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#savedW {
+  max-width: 440px;
+  margin: 20px auto 0;
+}
+
+#savedW h2 {
+  font: 600 16px Unbounded, sans-serif;
+  margin: 0 0 8px;
+}
+
+#ovR {
+  margin-top: 10px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pulsefall</h1>
+  <nav aria-label="Sections">
+    <button id="tPlay" aria-pressed="true">Play</button>
+    <button id="tDoc" aria-pressed="false">Design document</button>
+  </nav>
+</header>
+<main>
+<section id="play">
+  <div class="bar">
+    <button id="demo">Play demo track</button>
+    <button id="replay" disabled>Replay</button>
+    <label class="btn">Import your song<input id="file" type="file" accept="audio/*"></label>
+    <span id="status" role="status">Pick the demo or import an MP3, WAV, OGG or M4A. Your file never leaves this device.</span>
+  </div>
+  <div class="stage">
+    <canvas id="cv" width="440" height="620" aria-label="Rhythm game lanes"></canvas>
+    <div id="ov"><b id="ovT">Ready?</b><span id="ovS">Keys D F J K, or tap the lanes. Esc pauses.</span><button id="ovR" hidden>Replay</button></div>
+  </div>
+<div id="savedW" hidden><h2>Saved songs</h2><div id="saved"></div></div>
+</section>
+
+<section id="docS" class="doc" hidden>
+<h2>1. Concept</h2>
+<p>Pulsefall is a four-lane rhythm game that runs in any modern browser. Notes fall toward a hit line, and you press the matching key as each one lands. Its twist: you bring the music. Drop in any song and the game listens to it, finds the hits, and builds a level that rises and falls with the track’s energy.</p>
+<p class="m">Audience: casual players and music fans who want to play their own tracks. Platform: desktop (keyboard) and phones or tablets (touch). Tech: HTML, CSS, JavaScript and a canvas. No server, no account, no external service.</p>
+
+<h2>2. Core mechanics</h2>
+<ul>
+<li><b>Lanes.</b> Four lanes mapped to D, F, J, K, or tapped directly on a touch screen.</li>
+<li><b>Notes.</b> Each note falls for 1.4 seconds and must be hit when it crosses the line. Louder sections can send two notes at once (a chord).</li>
+<li><b>Timing windows.</b> Perfect within 45 ms, Good within 100 ms, Miss after 120 ms late or when a press finds no note.</li>
+<li><b>No fail state.</b> The song always plays to the end, so imported tracks never feel like a trap.</li>
+</ul>
+<h3>Scoring</h3>
+<div class="tw"><table>
+<tr><th>Result</th><th>Points</th><th>Accuracy credit</th></tr>
+<tr><td>Perfect</td><td>300 × combo multiplier</td><td>100%</td></tr>
+<tr><td>Good</td><td>100 × combo multiplier</td><td>60%</td></tr>
+<tr><td>Miss</td><td>0, combo resets</td><td>0%</td></tr></table></div>
+<p>The multiplier is 1 + combo ÷ 25, capped at 5×. Final grade from accuracy: S 95%+, A 85%+, B 70%+, C 50%+, otherwise D.</p>
+
+<h2>3. Rules</h2>
+<ol>
+<li>A press hits the earliest unplayed note in that lane that is within 120 ms.</li>
+<li>Pressing with no note in range counts as a miss and resets combo.</li>
+<li>Holding a key does nothing; each note needs a fresh press.</li>
+<li>Pausing (Esc) freezes the music and the notes. Playback resumes from the same moment.</li>
+<li>Importing a new song replaces the current level and saves the song in this browser. Replay restarts the same level from the beginning. Saved songs can be played again or removed from the list under the game.</li>
+</ol>
+
+<h2>4. How a song becomes a level</h2>
+<p>Yes, this works without any API or online service. The browser can decode audio and expose its raw samples, so the game analyzes the file itself in a few seconds.</p>
+<ol>
+<li><b>Decode.</b> The file is decoded and mixed down to mono.</li>
+<li><b>Spectrum.</b> The audio is cut into 1024-sample frames and run through a Fourier transform, then grouped into bass, mid and treble bands.</li>
+<li><b>Onsets.</b> For each band, the game measures how much energy jumped since the previous frame (spectral flux). A spike well above its local average is a hit: a kick, snare, pluck or vocal attack.</li>
+<li><b>Intensity.</b> Loudness is smoothed over about one second and scaled from 0 to 1.</li>
+<li><b>Density follows intensity.</b> Quiet parts use a stricter hit threshold and a wider minimum gap, so notes are sparse. Loud parts relax both, so notes get denser. A very strong hit in a loud passage becomes a chord.</li>
+<li><b>Lanes follow pitch.</b> Bass hits go to the left lanes, mid-range to the middle, bright sounds to the right, avoiding long runs in one lane.</li>
+</ol>
+<p class="m">Limits: this is onset detection, not a full beat tracker. Songs with a clear rhythm section map best. Very ambient tracks produce sparse levels, and heavy distortion can create extra notes. The background glow and lane pulse also follow the intensity curve.</p>
+
+<h2>5. Interface and feedback</h2>
+<ul>
+<li>Lane colors stay fixed so you learn them by sight.</li>
+<li>Each hit shows its rating and flashes the lane; the backdrop glows with song intensity.</li>
+<li>The results screen shows score, accuracy, max combo, counts per rating and the grade.</li>
+</ul>
+
+<h2>6. Possible next steps</h2>
+<p>Hold notes, a difficulty selector (changes the threshold and gap), a tempo estimate for a beat grid, local best scores, and a calibration screen for audio latency.</p>
+</section>
+</main>
+
+<script>
+(() => {
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'),
+      g = cv.getContext('2d'),
+      W = 440,
+      H = 620,
+      HIT = H - 110,
+      FALL = 1.4,
+      LANES = 4,
+      LW = W / LANES;
+const COL = ['#ff5d73', '#ffb938', '#3be0b0', '#4aa8ff'],
+      KEYS = ['d', 'f', 'j', 'k'];
+
+let AC = null,
+    buf = null,
+    src = null,
+    t0 = 0,
+    notes = [],
+    inten = [],
+    state = 'idle',
+    paused = false,
+    pauseAt = 0,
+    raf = 0;
+let S,
+    pops = [],
+    flash = [0, 0, 0, 0];
+
+const tabs = (a) => {
+  $('play').hidden = a;
+  $('docS').hidden = !a;
+  $('tPlay').setAttribute('aria-pressed', !a);
+  $('tDoc').setAttribute('aria-pressed', a);
+};
+$('tPlay').onclick = () => tabs(false);
+$('tDoc').onclick = () => tabs(true);
+
+const say = t => $('status').textContent = t;
+const ctx = () => AC || (AC = new (window.AudioContext || window.webkitAudioContext)());
+
+// ---- FFT (radix-2, in place)
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let b = n >> 1;
+    for (; j & b; b >>= 1) j ^= b;
+    j ^= b;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  for (let l = 2; l <= n; l <<= 1) {
+    const a = -2 * Math.PI / l,
+          wr = Math.cos(a),
+          wi = Math.sin(a);
+    for (let i = 0; i < n; i += l) {
+      let cr = 1,
+          ci = 0;
+      for (let k = 0; k < l / 2; k++) {
+        const u = i + k,
+              v = u + l / 2,
+              xr = re[v] * cr - im[v] * ci,
+              xi = re[v] * ci + im[v] * cr;
+        re[v] = re[u] - xr;
+        im[v] = im[u] - xi;
+        re[u] += xr;
+        im[u] += xi;
+        const t = cr * wr - ci * wi;
+        ci = cr * wi + ci * wr;
+        cr = t;
+      }
+    }
+  }
+}
+
+// ---- Level generator
+async function analyze(b) {
+  const N = 1024,
+        HOP = 512,
+        sr = b.sampleRate,
+        ch = b.getChannelData(0),
+        c2 = b.numberOfChannels > 1 ? b.getChannelData(1) : null;
+  const F = Math.floor((ch.length - N) / HOP),
+        win = new Float32Array(N).map((_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / N));
+  const bw = sr / N,
+        e1 = Math.floor(150 / bw),
+        e2 = Math.floor(2000 / bw);
+  const fl = [[], [], []],
+        rms = new Float32Array(F),
+        prev = new Float32Array(N / 2),
+        re = new Float32Array(N),
+        im = new Float32Array(N);
+
+  for (let f = 0; f < F; f++) {
+    let s = 0;
+    for (let i = 0; i < N; i++) {
+      const x = (ch[f * HOP + i] + (c2 ? c2[f * HOP + i] : ch[f * HOP + i])) * .5;
+      s += x * x;
+      re[i] = x * win[i];
+      im[i] = 0;
+    }
+    rms[f] = Math.sqrt(s / N);
+    fft(re, im);
+    const v = [0, 0, 0];
+    for (let k = 1; k < N / 2; k++) {
+      const m = Math.sqrt(Math.sqrt(re[k] * re[k] + im[k] * im[k]));
+      const d = m - prev[k];
+      prev[k] = m;
+      if (d > 0) v[k < e1 ? 0 : k < e2 ? 1 : 2] += d;
+    }
+    for (let q = 0; q < 3; q++) fl[q].push(v[q]);
+    if (f % 400 === 399) {
+      say('Analyzing… ' + Math.round(f / F * 100) + '%');
+      await new Promise(r => setTimeout(r));
+    }
+  }
+
+  const norm = fl.map(a => {
+    const m = a.reduce((x, y) => x + y, 0) / a.length + 1e-9;
+    return a.map(x => x / m);
+  });
+  const w = [1.2, 1, .8],
+        flux = Array.from({ length: F }, (_, f) => norm[0][f] * w[0] + norm[1][f] * w[1] + norm[2][f] * w[2]);
+  const pre = [0];
+  for (let f = 0; f < F; f++) pre.push(pre[f] + flux[f]);
+
+  // intensity: ~1s smoothed loudness, scaled by 95th percentile
+  const sm = Math.round(sr / HOP),
+        ip = [0];
+  for (let f = 0; f < F; f++) ip.push(ip[f] + rms[f]);
+  const raw = Array.from({ length: F }, (_, f) => {
+    const a = Math.max(0, f - sm),
+          z = Math.min(F, f + sm);
+    return (ip[z] - ip[a]) / (z - a);
+  });
+  const p95 = [...raw].sort((a, b) => a - b)[Math.floor(F * .95)] || 1;
+  const I = raw.map(x => Math.min(1, x / p95)),
+        fps = sr / HOP,
+        out = [];
+  let last = -9,
+      lastLane = -1,
+      run = 0;
+
+  for (let f = 3; f < F - 3; f++) {
+    const t = f / fps,
+          i = I[f],
+          a = Math.max(0, f - 20),
+          z = Math.min(F, f + 20),
+          avg = (pre[z] - pre[a]) / (z - a);
+    const thr = avg * (1.9 - .7 * i) + .3,
+          gap = .30 - .15 * i;
+    let pk = true;
+    for (let d = -3; d <= 3; d++) {
+      if (d && flux[f + d] > flux[f]) pk = false;
+    }
+    if (!pk || flux[f] < thr || t - last < gap || t < 1) continue;
+    const bands = [norm[0][f] * w[0], norm[1][f] * w[1], norm[2][f] * w[2]],
+          dom = bands.indexOf(Math.max(...bands));
+    const pair = [[0, 1], [1, 2], [2, 3]][dom];
+    let lane = pair[Math.random() < .5 ? 0 : 1];
+    if (lane === lastLane && run >= 2) lane = pair[0] === lane ? pair[1] : pair[0];
+    run = lane === lastLane ? run + 1 : 1;
+    lastLane = lane;
+    last = t;
+    out.push({ t, lane, done: false });
+    if (i > .7 && flux[f] > avg * 2.4 && out.length % 2 === 0) {
+      out.push({ t, lane: (lane + 2) % LANES, done: false });
+    }
+  }
+  return { notes: out, I, fps };
+}
+
+// ---- Demo track (synthesized, no assets)
+function demoBuffer() {
+  const sr = 44100,
+        bpm = 128,
+        beat = 60 / bpm,
+        bars = 16,
+        len = Math.floor(bars * 4 * beat * sr),
+        b = ctx().createBuffer(1, len, sr),
+        d = b.getChannelData(0);
+  const add = (t, dur, fn, gn) => {
+    const s = Math.floor(t * sr),
+          n = Math.floor(dur * sr);
+    for (let i = 0; i < n && s + i < len; i++) d[s + i] += fn(i / sr) * gn;
+  };
+  for (let br = 0; br < bars; br++) {
+    for (let bt = 0; bt < 4; bt++) {
+      const t = (br * 4 + bt) * beat,
+            lvl = br < 4 ? .35 : br < 8 ? .6 : 1;
+      add(t, .3, x => Math.sin(2 * Math.PI * 55 * x + 6 * (1 - Math.exp(-x * 35))) * Math.exp(-x * 9), .7 * lvl);
+      add(t + beat / 2, .08, x => (Math.random() * 2 - 1) * Math.exp(-x * 60), .18 * lvl);
+      if (br >= 4 && (bt === 1 || bt === 3)) add(t, .2, x => (Math.random() * 2 - 1) * Math.exp(-x * 20), .35);
+      if (br >= 8) {
+        add(t + beat / 2, .2, x => Math.sin(2 * Math.PI * (bt % 2 ? 65 : 55) * x) * Math.exp(-x * 6), .35);
+        add(t + beat / 4, .05, x => (Math.random() * 2 - 1) * Math.exp(-x * 80), .12);
+        add(t + beat * .75, .05, x => (Math.random() * 2 - 1) * Math.exp(-x * 80), .12);
+      }
+    }
+  }
+  return b;
+}
+
+// ---- Saved songs (IndexedDB, stays in this browser)
+const dbp = new Promise(res => {
+  try {
+    const r = indexedDB.open('pulsefall', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => res(null);
+  } catch (e) {
+    res(null);
+  }
+});
+
+const tx = async (mode, fn) => {
+  const d = await dbp;
+  if (!d) return null;
+  return new Promise(res => {
+    try {
+      const t = d.transaction('songs', mode),
+            q = fn(t.objectStore('songs'));
+      t.oncomplete = () => res(q && q.result !== undefined ? q.result : true);
+      t.onerror = t.onabort = () => res(null);
+    } catch (e) {
+      res(null);
+    }
+  });
+};
+
+async function renderSaved() {
+  const all = (await tx('readonly', s => s.getAll())) || [];
+  const box = $('saved');
+  box.textContent = '';
+  $('savedW').hidden = !all.length;
+  all.sort((a, b) => b.at - a.at).forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const n = document.createElement('span');
+    n.textContent = s.name;
+
+    const p = document.createElement('button');
+    p.textContent = 'Play';
+    p.onclick = async () => {
+      ctx().resume();
+      say('Decoding ' + s.name + '…');
+      try {
+        await load(await ctx().decodeAudioData(s.data.slice(0)), s.name);
+      } catch (e) {
+        say('This saved song could not be decoded.');
+      }
+    };
+
+    const d = document.createElement('button');
+    d.textContent = 'Remove';
+    d.onclick = async () => {
+      await tx('readwrite', st => st.delete(s.id));
+      renderSaved();
+    };
+
+    row.append(n, p, d);
+    box.append(row);
+  });
+}
+renderSaved();
+
+$('replay').onclick = () => {
+  if (!buf) return;
+  ctx().resume();
+  stopAll();
+  start();
+};
+$('ovR').onclick = () => $('replay').onclick();
+
+// ---- Play flow
+async function load(b, name) {
+  stopAll();
+  buf = b;
+  say('Analyzing…');
+  const r = await analyze(b);
+  notes = r.notes;
+  inten = r;
+  const dens = (notes.length / b.duration).toFixed(1);
+  say(name + ' · ' + notes.length + ' notes · ' + dens + ' per second on average');
+  start();
+}
+
+$('demo').onclick = () => {
+  ctx().resume();
+  load(demoBuffer(), 'Demo track');
+};
+
+$('file').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  ctx().resume();
+  say('Decoding ' + f.name + '…');
+  try {
+    const ab = await f.arrayBuffer();
+    const b = await ctx().decodeAudioData(ab.slice(0));
+    const ok = await tx('readwrite', s => s.put({ id: f.name + '|' + f.size, name: f.name, data: ab, at: Date.now() }));
+    await renderSaved();
+    await load(b, f.name);
+    if (!ok) say($('status').textContent + ' (could not save this song in the browser)');
+  } catch (err) {
+    say('That file could not be decoded. Try an MP3, WAV, OGG or M4A file.');
+  }
+  e.target.value = '';
+};
+
+function stopAll() {
+  cancelAnimationFrame(raf);
+  if (src) {
+    try { src.stop(); } catch (e) {}
+    src = null;
+  }
+  state = 'idle';
+}
+
+function start() {
+  S = { score: 0, combo: 0, max: 0, p: 0, g: 0, m: 0 };
+  pops = [];
+  flash = [0, 0, 0, 0];
+  paused = false;
+  notes.forEach(n => n.done = false);
+  ctx().resume();
+  $('replay').disabled = false;
+  $('ovR').hidden = true;
+  src = ctx().createBufferSource();
+  src.buffer = buf;
+  src.connect(ctx().destination);
+  t0 = ctx().currentTime + 2;
+  src.start(t0);
+  state = 'play';
+  $('ov').hidden = true;
+  raf = requestAnimationFrame(loop);
+}
+
+const now = () => paused ? pauseAt : ctx().currentTime - t0;
+
+function hit(lane) {
+  if (state !== 'play' || paused) return;
+  const t = now();
+  flash[lane] = 1;
+  let best = null;
+  for (const n of notes) {
+    if (n.lane === lane && !n.done && Math.abs(n.t - t) <= .12 && (!best || n.t < best.t)) best = n;
+  }
+  if (!best) {
+    judge('m', lane);
+    return;
+  }
+  best.done = true;
+  const d = Math.abs(best.t - t);
+  judge(d <= .045 ? 'p' : 'g', lane);
+}
+
+function judge(r, lane) {
+  if (r === 'm') {
+    S.m++;
+    S.combo = 0;
+  } else {
+    S[r]++;
+    S.combo++;
+    S.max = Math.max(S.max, S.combo);
+    S.score += Math.round((r === 'p' ? 300 : 100) * Math.min(5, 1 + S.combo / 25));
+  }
+  pops.push({ r, lane, a: 1 });
+}
+
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if (e.key === 'Escape' && state === 'play') {
+    paused = !paused;
+    if (paused) {
+      pauseAt = ctx().currentTime - t0;
+      ctx().suspend();
+      $('ovT').textContent = 'Paused';
+      $('ovS').textContent = 'Press Esc to continue.';
+      $('ov').hidden = false;
+    } else {
+      ctx().resume();
+      $('ov').hidden = true;
+    }
+    return;
+  }
+  const k = KEYS.indexOf(e.key.toLowerCase());
+  if (k >= 0) hit(k);
+});
+
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect();
+  hit(Math.min(3, Math.floor((e.clientX - r.left) / r.width * LANES)));
+});
+
+function loop() {
+  raf = requestAnimationFrame(loop);
+  const t = now();
+
+  // misses
+  for (const n of notes) {
+    if (!n.done && t - n.t > .12) {
+      n.done = true;
+      S.m++;
+      S.combo = 0;
+      pops.push({ r: 'm', lane: n.lane, a: 1 });
+    }
+  }
+
+  const fi = Math.max(0, Math.min(inten.I.length - 1, Math.floor(t * inten.fps))),
+        I = inten.I[fi] || 0;
+
+  g.fillStyle = '#0d0b20';
+  g.fillRect(0, 0, W, H);
+
+  const gr = g.createRadialGradient(W / 2, H, 20, W / 2, H, H);
+  gr.addColorStop(0, `rgba(255,93,115,${.08 + .35 * I})`);
+  gr.addColorStop(1, 'rgba(13,11,32,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, W, H);
+
+  for (let l = 0; l < LANES; l++) {
+    g.fillStyle = COL[l] + (flash[l] > 0 ? Math.round(20 + flash[l] * 60).toString(16).padStart(2, '0') : '10');
+    g.fillRect(l * LW + 2, 0, LW - 4, H);
+    flash[l] = Math.max(0, flash[l] - .08);
+  }
+
+  g.fillStyle = '#f1edff';
+  g.fillRect(0, HIT - 2, W, 4);
+
+  for (const n of notes) {
+    if (n.done) continue;
+    const y = HIT - (n.t - t) / FALL * HIT;
+    if (y < -20 || y > H + 20) continue;
+    g.fillStyle = COL[n.lane];
+    g.beginPath();
+    g.roundRect(n.lane * LW + 8, y - 12, LW - 16, 24, 8);
+    g.fill();
+  }
+
+  for (let l = 0; l < LANES; l++) {
+    g.fillStyle = '#f1edff';
+    g.font = '600 16px Figtree,sans-serif';
+    g.textAlign = 'center';
+    g.fillText(KEYS[l].toUpperCase(), l * LW + LW / 2, H - 36);
+  }
+
+  const lbl = { p: 'Perfect', g: 'Good', m: 'Miss' };
+  pops = pops.filter(p => p.a > 0);
+  for (const p of pops) {
+    g.globalAlpha = p.a;
+    g.fillStyle = p.r === 'm' ? '#8f89c4' : COL[p.lane];
+    g.font = '600 14px Figtree,sans-serif';
+    g.fillText(lbl[p.r], p.lane * LW + LW / 2, HIT - 24 - (1 - p.a) * 30);
+    p.a -= .03;
+  }
+  g.globalAlpha = 1;
+
+  g.textAlign = 'left';
+  g.fillStyle = '#f1edff';
+  g.font = '600 22px Unbounded,sans-serif';
+  g.fillText(S.score, 14, 34);
+
+  g.textAlign = 'right';
+  g.font = '600 16px Figtree,sans-serif';
+  g.fillText(S.combo > 1 ? S.combo + ' combo' : '', W - 14, 32);
+
+  if (t < 0) {
+    g.textAlign = 'center';
+    g.font = '600 40px Unbounded,sans-serif';
+    g.fillText(Math.ceil(-t), W / 2, H / 2);
+  }
+
+  if (t > buf.duration + .8) finish();
+}
+
+function finish() {
+  cancelAnimationFrame(raf);
+  state = 'done';
+  const tot = S.p + S.g + S.m,
+        acc = tot ? (S.p + S.g * .6) / tot * 100 : 0;
+  const gr = acc >= 95 ? 'S' : acc >= 85 ? 'A' : acc >= 70 ? 'B' : acc >= 50 ? 'C' : 'D';
+  $('ovT').textContent = 'Grade ' + gr;
+  $('ovS').textContent = S.score + ' points · ' + acc.toFixed(1) + '% accuracy · max combo ' + S.max + ' · Perfect ' + S.p + ', Good ' + S.g + ', Miss ' + S.m + '. ';
+  $('ovR').hidden = false;
+  $('ov').hidden = false;
+}
+
+})();
+</script>
+</body>
+</html>
