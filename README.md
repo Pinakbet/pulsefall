@@ -22,7 +22,7 @@ Built as a personal web development project to explore real-time audio analysis,
 <<<<<<< HEAD
 2. Open `index.html` in any modern desktop or mobile browser.
 =======
-2. Open `index.html` (or `delacruz-delacruz.html`) in any modern desktop or mobile browser.
+2. Open `index.html` in any modern desktop or mobile browser.
 >>>>>>> 8af03d45ae648944bb54d1dd3bbfe241efa17fb5
    - *Optional:* Serve locally with `npx serve .` or VS Code Live Server if preferred.
 3. Click **Play demo track** or **Import your song** to start.
